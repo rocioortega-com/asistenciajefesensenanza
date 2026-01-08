@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Asistencia SEP</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .role-selector {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .role-btn {
+            flex: 1;
+            min-width: 200px;
+            padding: 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+        }
+
+        .role-btn.student {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .role-btn.supervisor {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+
+        .role-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .login-form {
+            display: none;
+        }
+
+        .login-form.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            margin-top: 10px;
+        }
+
+        .student-view, .supervisor-view {
+            display: none;
+        }
+
+        .student-view.active, .supervisor-view.active {
+            display: block;
+        }
+
+        .qr-scanner {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        #reader {
+            max-width: 500px;
+            margin: 20px auto;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .qr-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .qr-item {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            transition: transform 0.3s;
+        }
+
+        .qr-item:hover {
+            transform: scale(1.05);
+        }
+
+        .qr-item canvas {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .qr-label {
+            margin-top: 10px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .stat-label {
+            font-size: 1em;
+            opacity: 0.9;
+        }
+
+        .attendance-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .attendance-table th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .attendance-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .attendance-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status-badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+
+        .status-present {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-absent {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .filter-section {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-section select {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: center;
+            font-weight: bold;
+            display: none;
+        }
+
+        .success-message.show {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: center;
+            font-weight: bold;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        .user-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .user-info strong {
+            color: #667eea;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .role-selector {
+                flex-direction: column;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filter-section {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Welcome Screen -->
+        <div id="welcomeScreen" class="card">
+            <h1>🎓 Sistema de Asistencia SEP</h1>
+            <p class="subtitle">Sistema de control de asistencia con geolocalización para 400 jefes de enseñanza en 30 zonas</p>
+            
+            <div class="role-selector">
+                <button class="role-btn student" onclick="showLogin('teacher')">
+                    👨‍🏫 Registrar Asistencia<br>(Jefe de Enseñanza)
+                </button>
+                <button class="role-btn supervisor" onclick="showLogin('supervisor')">
+                    👔 Panel de Control<br>(Jefe/Supervisor)
+                </button>
+            </div>
+
+            <!-- Teacher Login -->
+            <div id="studentLogin" class="login-form">
+                <h2>Identificación de Jefe de Enseñanza</h2>
+                <div class="form-group">
+                    <label for="studentId">Clave de Empleado:</label>
+                    <input type="text" id="studentId" placeholder="Ingresa tu clave de empleado">
+                </div>
+                <div class="form-group">
+                    <label for="studentName">Nombre Completo:</label>
+                    <input type="text" id="studentName" placeholder="Ingresa tu nombre completo">
+                </div>
+                <button class="btn" onclick="loginStudent()">Continuar al Escáner QR</button>
+                <button class="btn btn-secondary" onclick="showWelcome()">Regresar</button>
+            </div>
+
+            <!-- Supervisor Login -->
+            <div id="supervisorLogin" class="login-form">
+                <h2>Acceso para Jefes (30 autorizados)</h2>
+                <div class="form-group">
+                    <label for="supervisorId">ID de Jefe:</label>
+                    <input type="text" id="supervisorId" placeholder="Ej: JEFE001">
+                </div>
+                <div class="form-group">
+                    <label for="supervisorPassword">Contraseña:</label>
+                    <input type="password" id="supervisorPassword" placeholder="Ingresa tu contraseña">
+                </div>
+                <button class="btn" onclick="loginSupervisor()">Acceder al Panel</button>
+                <button class="btn btn-secondary" onclick="showWelcome()">Regresar</button>
+                <p style="margin-top: 20px; color: #666; font-size: 0.9em;">
+                    <strong>Credenciales de prueba:</strong><br>
+                    ID: JEFE001 a JEFE030 | Contraseña: SEP2024
+                </p>
+            </div>
+        </div>
+
+        <!-- Teacher View -->
+        <div id="studentView" class="student-view card">
+            <h1>📱 Registro de Asistencia</h1>
+            <div class="user-info">
+                <p><strong>Jefe de Enseñanza:</strong> <span id="currentStudentName"></span></p>
+                <p><strong>Clave:</strong> <span id="currentStudentId"></span></p>
+                <p><strong>📍 Ubicación:</strong> <span id="locationStatus">Verificando...</span></p>
+            </div>
+
+            <div class="success-message" id="successMessage">
+                ✅ ¡Asistencia registrada exitosamente!
+            </div>
+
+            <div class="error-message" id="errorMessage">
+                ❌ Error: Fuera del área autorizada o código QR inválido
+            </div>
+
+            <div class="qr-scanner">
+                <h2>Escanea el QR de tu zona asignada</h2>
+                <p style="color: #666; margin-bottom: 20px;">
+                    ⚠️ Debes estar físicamente en la zona para registrar tu asistencia
+                </p>
+                <div id="reader"></div>
+            </div>
+
+            <button class="btn btn-secondary" onclick="logout()">Cerrar Sesión</button>
+        </div>
+
+        <!-- Supervisor View -->
+        <div id="supervisorView" class="supervisor-view card">
+            <h1>📊 Panel de Control - Supervisores</h1>
+            <div class="user-info">
+                <p><strong>Supervisor:</strong> <span id="currentSupervisorId"></span></p>
+                <p><strong>Última actualización:</strong> <span id="lastUpdate"></span></p>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total Jefes de Enseñanza</div>
+                    <div class="stat-number" id="totalStudents">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Asistencias Hoy</div>
+                    <div class="stat-number" id="todayAttendance">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Zonas Activas</div>
+                    <div class="stat-number" id="activeClasses">30</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Tasa de Asistencia</div>
+                    <div class="stat-number" id="attendanceRate">0%</div>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="filter-section">
+                <select id="classFilter" onchange="filterAttendance()">
+                    <option value="">Todas las Zonas</option>
+                </select>
+                <select id="dateFilter" onchange="filterAttendance()">
+                    <option value="today">Hoy</option>
+                    <option value="week">Esta Semana</option>
+                    <option value="month">Este Mes</option>
+                </select>
+            </div>
+
+            <!-- Attendance Table -->
+            <h2>Registros de Asistencia en Tiempo Real</h2>
+            <div style="overflow-x: auto;">
+                <table class="attendance-table">
+                    <thead>
+                        <tr>
+                            <th>Clave</th>
+                            <th>Nombre</th>
+                            <th>Zona</th>
+                            <th>Fecha/Hora</th>
+                            <th>Ubicación</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendanceTableBody">
+                        <!-- Data will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <button class="btn download-btn" onclick="downloadReport()">📥 Descargar Reporte Excel</button>
+            <button class="btn btn-secondary" onclick="showQRCodes()">🔲 Ver Códigos QR de las Zonas</button>
+            <button class="btn btn-secondary" onclick="logout()">Cerrar Sesión</button>
+        </div>
+
+        <!-- QR Codes Display -->
+        <div id="qrCodesView" class="card" style="display: none;">
+            <h1>🔲 Códigos QR de las Zonas</h1>
+            <p class="subtitle">Imprime y coloca estos códigos en cada zona de trabajo</p>
+            
+            <div class="qr-grid" id="qrGrid">
+                <!-- QR codes will be generated here -->
+            </div>
+
+            <button class="btn btn-secondary" onclick="backToSupervisorView()">Regresar al Panel</button>
+        </div>
+    </div>
+
+    <script>
+        // Initialize storage with sample data
+        function initializeData() {
+            if (!window.storage) {
+                window.storage = {
+                    teachers: {}, // 400 jefes de enseñanza
+                    attendance: [],
+                    supervisors: {} // 30 jefes con acceso al dashboard
+                };
+                
+                // Generate 30 supervisor accounts
+                for (let i = 1; i <= 30; i++) {
+                    const id = `JEFE${String(i).padStart(3, '0')}`;
+                    window.storage.supervisors[id] = {
+                        password: 'SEP2024',
+                        name: `Jefe ${i}`
+                    };
+                }
+            }
+            
+            // Generate 30 locations (one per class/area)
+            window.locations = [];
+            for (let i = 1; i <= 30; i++) {
+                window.locations.push({
+                    id: `ZONA-${String(i).padStart(3, '0')}`,
+                    name: `Zona ${i}`,
+                    qrCode: `QR-ZONA-${String(i).padStart(3, '0')}`,
+                    // Example coordinates (replace with real coordinates)
+                    latitude: 20.5888 + (Math.random() * 0.01),
+                    longitude: -100.3899 + (Math.random() * 0.01),
+                    radius: 100 // meters tolerance
+                });
+            }
+        }
+
+        initializeData();
+
+        let currentUser = null;
+        let html5QrcodeScanner = null;
+        let currentPosition = null;
+
+        function showLogin(role) {
+            document.getElementById('welcomeScreen').style.display = 'block';
+            document.getElementById('studentLogin').classList.remove('active');
+            document.getElementById('supervisorLogin').classList.remove('active');
+            
+            if (role === 'teacher') {
+                document.getElementById('studentLogin').classList.add('active');
+            } else {
+                document.getElementById('supervisorLogin').classList.add('active');
+            }
+        }
+
+        function showWelcome() {
+            document.getElementById('studentLogin').classList.remove('active');
+            document.getElementById('supervisorLogin').classList.remove('active');
+        }
+
+        function loginStudent() {
+            const studentId = document.getElementById('studentId').value.trim();
+            const studentName = document.getElementById('studentName').value.trim();
+
+            if (!studentId || !studentName) {
+                alert('Por favor ingresa tu clave de empleado y nombre completo');
+                return;
+            }
+
+            // Save teacher info
+            window.storage.teachers[studentId] = {
+                name: studentName,
+                id: studentId
+            };
+
+            currentUser = {
+                type: 'teacher',
+                id: studentId,
+                name: studentName
+            };
+
+            document.getElementById('currentStudentName').textContent = studentName;
+            document.getElementById('currentStudentId').textContent = studentId;
+
+            // Show teacher view
+            document.getElementById('welcomeScreen').style.display = 'none';
+            document.getElementById('studentView').classList.add('active');
+
+            // Request geolocation
+            requestGeolocation();
+        }
+
+        function requestGeolocation() {
+            const locationStatus = document.getElementById('locationStatus');
+            
+            if (!navigator.geolocation) {
+                locationStatus.textContent = '❌ Geolocalización no disponible';
+                locationStatus.style.color = '#dc3545';
+                return;
+            }
+
+            locationStatus.textContent = '🔄 Obteniendo ubicación...';
+            locationStatus.style.color = '#ffc107';
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    currentPosition = {
+                        latitude: position.coords.latitude,
+                        longitude: position.coords.longitude,
+                        accuracy: position.coords.accuracy
+                    };
+                    locationStatus.textContent = '✅ Ubicación verificada';
+                    locationStatus.style.color = '#28a745';
+                    
+                    // Initialize QR scanner after location is obtained
+                    initializeScanner();
+                },
+                (error) => {
+                    locationStatus.textContent = '❌ Activa la ubicación en tu dispositivo';
+                    locationStatus.style.color = '#dc3545';
+                    alert('Es necesario activar la ubicación para registrar asistencia');
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        }
+
+        function loginSupervisor() {
+            const supervisorId = document.getElementById('supervisorId').value.trim();
+            const password = document.getElementById('supervisorPassword').value;
+
+            if (!supervisorId || !password) {
+                alert('Por favor ingresa tu ID y contraseña');
+                return;
+            }
+
+            // Verify credentials
+            const supervisor = window.storage.supervisors[supervisorId];
+            if (!supervisor || supervisor.password !== password) {
+                alert('Credenciales incorrectas');
+                return;
+            }
+
+            currentUser = {
+                type: 'supervisor',
+                id: supervisorId
+            };
+
+            document.getElementById('currentSupervisorId').textContent = supervisorId;
+            updateLastUpdate();
+
+            // Show supervisor view
+            document.getElementById('welcomeScreen').style.display = 'none';
+            document.getElementById('supervisorView').classList.add('active');
+
+            // Load dashboard data
+            loadDashboard();
+            
+            // Auto-refresh every 5 seconds
+            setInterval(() => {
+                loadDashboard();
+                updateLastUpdate();
+            }, 5000);
+        }
+
+        function initializeScanner() {
+            const html5QrCode = new Html5Qrcode("reader");
+            
+            html5QrCode.start(
+                { facingMode: "environment" },
+                {
+                    fps: 10,
+                    qrbox: { width: 250, height: 250 }
+                },
+                (decodedText) => {
+                    // Check if it's a valid location QR
+                    if (decodedText.startsWith('QR-ZONA-')) {
+                        registerAttendance(decodedText);
+                        html5QrCode.stop();
+                        setTimeout(() => {
+                            html5QrCode.start(
+                                { facingMode: "environment" },
+                                { fps: 10, qrbox: { width: 250, height: 250 } },
+                                (text) => {
+                                    if (text.startsWith('QR-ZONA-')) {
+                                        registerAttendance(text);
+                                    }
+                                }
+                            );
+                        }, 3000);
+                    }
+                }
+            ).catch(err => {
+                console.error("Error al iniciar escáner:", err);
+                alert("No se pudo acceder a la cámara. Por favor permite el acceso.");
+            });
+        }
+
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371e3; // Earth radius in meters
+            const φ1 = lat1 * Math.PI / 180;
+            const φ2 = lat2 * Math.PI / 180;
+            const Δφ = (lat2 - lat1) * Math.PI / 180;
+            const Δλ = (lon2 - lon1) * Math.PI / 180;
+
+            const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+                    Math.cos(φ1) * Math.cos(φ2) *
+                    Math.sin(Δλ/2) * Math.sin(Δλ/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+
+            return R * c; // Distance in meters
+        }
+
+        function registerAttendance(qrCode) {
+            if (!currentPosition) {
+                showError();
+                alert('No se pudo obtener tu ubicación. Verifica que está activada.');
+                return;
+            }
+
+            const locationInfo = window.locations.find(l => l.qrCode === qrCode);
+            
+            if (!locationInfo) {
+                showError();
+                return;
+            }
+
+            // Calculate distance between user and location
+            const distance = calculateDistance(
+                currentPosition.latitude,
+                currentPosition.longitude,
+                locationInfo.latitude,
+                locationInfo.longitude
+            );
+
+            // Check if within acceptable radius
+            if (distance > locationInfo.radius) {
+                showError();
+                alert(`Estás fuera del área autorizada (${Math.round(distance)}m de distancia). Debes estar dentro de un radio de ${locationInfo.radius}m.`);
+                return;
+            }
+
+            const attendance = {
+                teacherId: currentUser.id,
+                teacherName: currentUser.name,
+                locationId: locationInfo.id,
+                locationName: locationInfo.name,
+                timestamp: new Date().toISOString(),
+                latitude: currentPosition.latitude,
+                longitude: currentPosition.longitude,
+                distance: Math.round(distance),
+                status: 'present'
+            };
+
+            window.storage.attendance.push(attendance);
+            showSuccess();
+        }
+
+        function showSuccess() {
+            const msg = document.getElementById('successMessage');
+            msg.classList.add('show');
+            setTimeout(() => {
+                msg.classList.remove('show');
+            }, 3000);
+        }
+
+        function showError() {
+            const msg = document.getElementById('errorMessage');
+            msg.classList.add('show');
+            setTimeout(() => {
+                msg.classList.remove('show');
+            }, 3000);
+        }
+
+        function loadDashboard() {
+            // Populate location filter
+            const classFilter = document.getElementById('classFilter');
+            if (classFilter.options.length === 1) {
+                window.locations.forEach(loc => {
+                    const option = document.createElement('option');
+                    option.value = loc.id;
+                    option.textContent = loc.name;
+                    classFilter.appendChild(option);
+                });
+            }
+
+            // Update stats
+            const totalTeachers = Object.keys(window.storage.teachers).length;
+            const todayAttendance = window.storage.attendance.filter(a => {
+                const attendanceDate = new Date(a.timestamp).toDateString();
+                return attendanceDate === new Date().toDateString();
+            }).length;
+
+            document.getElementById('totalStudents').textContent = totalTeachers;
+            document.getElementById('todayAttendance').textContent = todayAttendance;
+            document.getElementById('attendanceRate').textContent = 
+                totalTeachers > 0 ? Math.round((todayAttendance / totalTeachers) * 100) + '%' : '0%';
+
+            // Update table
+            filterAttendance();
+        }
+
+        function filterAttendance() {
+            const classFilter = document.getElementById('classFilter').value;
+            const dateFilter = document.getElementById('dateFilter').value;
+            
+            let filteredAttendance = [...window.storage.attendance];
+
+            // Filter by location
+            if (classFilter) {
+                filteredAttendance = filteredAttendance.filter(a => a.locationId === classFilter);
+            }
+
+            // Filter by date
+            const now = new Date();
+            filteredAttendance = filteredAttendance.filter(a => {
+                const attendanceDate = new Date(a.timestamp);
+                if (dateFilter === 'today') {
+                    return attendanceDate.toDateString() === now.toDateString();
+                } else if (dateFilter === 'week') {
+                    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                    return attendanceDate >= weekAgo;
+                } else if (dateFilter === 'month') {
+                    return attendanceDate.getMonth() === now.getMonth() && 
+                           attendanceDate.getFullYear() === now.getFullYear();
+                }
+                return true;
+            });
+
+            // Sort by most recent
+            filteredAttendance.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+            // Update table
+            const tbody = document.getElementById('attendanceTableBody');
+            tbody.innerHTML = '';
+
+            filteredAttendance.forEach(record => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${record.teacherId}</td>
+                    <td>${record.teacherName}</td>
+                    <td>${record.locationName}</td>
+                    <td>${new Date(record.timestamp).toLocaleString('es-MX')}</td>
+                    <td>📍 ${record.distance}m</td>
+                    <td><span class="status-badge status-present">Presente</span></td>
+                `;
+            });
+
+            if (filteredAttendance.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px; color: #666;">No hay registros de asistencia</td></tr>';
+            }
+        }
+
+        function updateLastUpdate() {
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleString('es-MX');
+        }
+
+        function showQRCodes() {
+            document.getElementById('supervisorView').classList.remove('active');
+            document.getElementById('qrCodesView').style.display = 'block';
+
+            const qrGrid = document.getElementById('qrGrid');
+            qrGrid.innerHTML = '';
+
+            window.locations.forEach(loc => {
+                const qrItem = document.createElement('div');
+                qrItem.className = 'qr-item';
+                
+                const canvas = document.createElement('canvas');
+                qrItem.appendChild(canvas);
+                
+                const label = document.createElement('div');
+                label.className = 'qr-label';
+                label.textContent = loc.name;
+                qrItem.appendChild(label);
+
+                qrGrid.appendChild(qrItem);
+
+                // Generate QR code
+                QRCode.toCanvas(canvas, loc.qrCode, {
+                    width: 200,
+                    margin: 2,
+                    color: {
+                        dark: '#667eea',
+                        light: '#ffffff'
+                    }
+                });
+            });
+        }
+
+        function backToSupervisorView() {
+            document.getElementById('qrCodesView').style.display = 'none';
+            document.getElementById('supervisorView').classList.add('active');
+        }
+
+        function downloadReport() {
+            // Create CSV content
+            let csv = 'Clave,Nombre,Zona,Fecha/Hora,Latitud,Longitud,Distancia (m),Estado\n';
+            
+            window.storage.attendance.forEach(record => {
+                csv += `${record.teacherId},${record.teacherName},${record.locationName},${new Date(record.timestamp).toLocaleString('es-MX')},${record.latitude},${record.longitude},${record.distance},Presente\n`;
+            });
+
+            // Create download link
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `reporte_asistencia_${new Date().toISOString().split('T')[0]}.csv`;
+            link.click();
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('studentView').classList.remove('active');
+            document.getElementById('supervisorView').classList.remove('active');
+            document.getElementById('welcomeScreen').style.display = 'block';
+            showWelcome();
+        }
+    </script>
+</body>
+</html>
